@@ -5,33 +5,16 @@ jobs:
   extract:
     runs-on: windows-latest
     steps:
-      - name: Download FL Studio Installer
+      - name: Install FL Studio via Winget
         run: |
-          $baseApi = "https://" + "api.gofile.io"
-          $acc = Invoke-RestMethod -Method Post -Uri "$baseApi/accounts"
-          $token = $acc.data.token
-          $headers = @{ "Authorization" = "Bearer $token" }
-          $content = Invoke-RestMethod -Uri "$baseApi/contents/7CzLWcYq?wt=4fd6sg89d7s6" -Headers $headers
-          $fileObj = $content.data.children.PSObject.Properties.Value | Select-Object -First 1
-          $dlUrl = $fileObj.link
-          curl.exe -L -H "Cookie: accountToken=$token" "$dlUrl" -o fl_installer.exe
-          if ((Get-Item "fl_installer.exe").Length -lt 500000000) {
-            Write-Error "Download failed. File is too small."
-            exit 1
-          }
-
-      - name: Install Silently
-        run: |
-          Start-Process -FilePath ".\fl_installer.exe" -ArgumentList "/S" -Wait
+          winget install --id Image-Line.FLStudio -e --accept-source-agreements --accept-package-agreements
 
       - name: Zip Installed Folder
         run: |
           7z a -tzip "FLStudio2026.zip" "C:\Program Files\Image-Line\*"
 
-      - name: Upload to Gofile
-        run: |
-          $uploadUrl = "https://" + "upload.gofile.io/uploadfile"
-          $upload = curl.exe -s -F "file=@FLStudio2026.zip" "$uploadUrl" | ConvertFrom-Json
-          Write-Host "=========================================="
-          Write-Host "DOWNLOAD LINK:" $upload.data.downloadPage
-          Write-Host "=========================================="
+      - name: Upload Extracted Zip to GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: FLStudio2026
+          path: FLStudio2026.zip

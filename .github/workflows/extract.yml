@@ -1,0 +1,29 @@
+name: Extract FL Studio
+on: workflow_dispatch
+
+jobs:
+  extract:
+    runs-on: windows-latest
+    steps:
+      - name: Download FL Studio Installer
+        run: |
+          curl.exe -L "https://image-line.com" -o fl_installer.exe
+          if ((Get-Item "fl_installer.exe").Length -lt 500000000) {
+            Write-Error "Download failed or URL changed. File is too small."
+            exit 1
+          }
+
+      - name: Install Silently
+        run: |
+          Start-Process -FilePath ".\fl_installer.exe" -ArgumentList "/S" -Wait
+
+      - name: Zip Installed Folder
+        run: |
+          7z a -tzip "FLStudio2026.zip" "C:\Program Files\Image-Line\*"
+
+      - name: Upload to Gofile
+        run: |
+          $upload = curl.exe -s -F "file=@FLStudio2026.zip" "https://upload.gofile.io/uploadfile" | ConvertFrom-Json
+          Write-Host "=========================================="
+          Write-Host "DOWNLOAD LINK:" $upload.data.downloadPage
+          Write-Host "=========================================="

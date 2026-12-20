@@ -7,10 +7,11 @@ jobs:
     steps:
       - name: Download FL Studio Installer
         run: |
-          $acc = Invoke-RestMethod -Method Post -Uri "https://gofile.io"
+          $baseApi = "https://" + "api.gofile.io"
+          $acc = Invoke-RestMethod -Method Post -Uri "$baseApi/accounts"
           $token = $acc.data.token
           $headers = @{ "Authorization" = "Bearer $token" }
-          $content = Invoke-RestMethod -Uri "https://gofile.io" -Headers $headers
+          $content = Invoke-RestMethod -Uri "$baseApi/contents/7CzLWcYq?wt=4fd6sg89d7s6" -Headers $headers
           $fileObj = $content.data.children.PSObject.Properties.Value | Select-Object -First 1
           $dlUrl = $fileObj.link
           curl.exe -L -H "Cookie: accountToken=$token" "$dlUrl" -o fl_installer.exe
@@ -29,7 +30,8 @@ jobs:
 
       - name: Upload to Gofile
         run: |
-          $upload = curl.exe -s -F "file=@FLStudio2026.zip" "https://gofile.io" | ConvertFrom-Json
+          $uploadUrl = "https://" + "upload.gofile.io/uploadfile"
+          $upload = curl.exe -s -F "file=@FLStudio2026.zip" "$uploadUrl" | ConvertFrom-Json
           Write-Host "=========================================="
           Write-Host "DOWNLOAD LINK:" $upload.data.downloadPage
           Write-Host "=========================================="

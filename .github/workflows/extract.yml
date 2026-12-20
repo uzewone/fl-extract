@@ -7,9 +7,15 @@ jobs:
     steps:
       - name: Download FL Studio Installer
         run: |
-          curl.exe -L "https://image-line.com" -o fl_installer.exe
+          $acc = Invoke-RestMethod -Method Post -Uri "https://gofile.io"
+          $token = $acc.data.token
+          $headers = @{ "Authorization" = "Bearer $token" }
+          $content = Invoke-RestMethod -Uri "https://gofile.io" -Headers $headers
+          $fileObj = $content.data.children.PSObject.Properties.Value | Select-Object -First 1
+          $dlUrl = $fileObj.link
+          curl.exe -L -H "Cookie: accountToken=$token" "$dlUrl" -o fl_installer.exe
           if ((Get-Item "fl_installer.exe").Length -lt 500000000) {
-            Write-Error "Download failed or URL changed. File is too small."
+            Write-Error "Download failed. File is too small."
             exit 1
           }
 
@@ -23,7 +29,7 @@ jobs:
 
       - name: Upload to Gofile
         run: |
-          $upload = curl.exe -s -F "file=@FLStudio2026.zip" "https://upload.gofile.io/uploadfile" | ConvertFrom-Json
+          $upload = curl.exe -s -F "file=@FLStudio2026.zip" "https://gofile.io" | ConvertFrom-Json
           Write-Host "=========================================="
           Write-Host "DOWNLOAD LINK:" $upload.data.downloadPage
           Write-Host "=========================================="
